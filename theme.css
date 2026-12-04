@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Fluent 2 for Obsidian (v1.0.3)
+   Fluent 2 for Obsidian (v1.0.4)
    Microsoft Fluent 2 Design System (@fluentui/tokens + Windows 11 WinUI 3)
    ========================================================================== */
 
@@ -24,8 +24,8 @@ settings:
   - id: fluent2-material-mode
     title: "Window Material"
     title.zh: "窗口材质模式"
-    description: "Keep on Auto to use native Mica when the companion plugin is enabled, or simulated Mica otherwise."
-    description.zh: "默认保持「自动」即可，开启配套插件后会自动切换为原生云母。"
+    description: "Keep on Auto to use native Mica when the companion plugin is enabled, or simulated Mica otherwise. This option is locked and follows the plugin while Fluent 2 Windows Native is enabled."
+    description.zh: "默认保持「自动」即可，开启配套插件后会自动切换为原生云母。启用 Fluent 2 Windows Native 插件后此项会被锁定，直接跟随插件的材质设置。"
     type: class-select
     allowEmpty: false
     default: fluent2-material-auto
@@ -86,12 +86,12 @@ settings:
   - id: fluent2-acrylic-blur
     title: "Menu Blur Strength"
     title.zh: "菜单毛玻璃模糊度"
-    description: "Blur radius for menus and dialogs when native Mica is off."
-    description.zh: "未开启原生云母时，右键菜单与弹窗的毛玻璃模糊强度。"
+    description: "Blur radius for menus, flyouts, and dialogs. With the companion plugin enabled it also drives the SVG Acrylic filter used while a native window material is active."
+    description.zh: "右键菜单、浮层与弹窗的毛玻璃模糊强度；启用配套插件后同时作用于原生窗口材质下的 SVG 亚克力滤镜。"
     type: variable-number-slider
-    default: 16
+    default: 24
     min: 0
-    max: 48
+    max: 64
     step: 2
     format: px
 
@@ -113,8 +113,8 @@ settings:
   - id: fluent2-accent-source
     title: "Accent Source"
     title.zh: "强调色来源"
-    description: "Companion plugin system accent takes priority automatically when enabled."
-    description.zh: "若已开启配套插件的「跟随系统主题色」，将自动优先使用系统颜色。"
+    description: "Locked while Fluent 2 Windows Native's Follow System Accent Color option is enabled."
+    description.zh: "开启配套插件的「跟随系统主题色」时此项会被锁定，关闭后可在此自定义。"
     type: class-select
     allowEmpty: false
     default: fluent2-accent-brand-web
@@ -137,8 +137,8 @@ settings:
   - id: fluent2-custom-accent
     title: "Custom Accent Color"
     title.zh: "自定义强调色"
-    description: "Used when Custom is selected above."
-    description.zh: "上方选择「自定义颜色」时生效，自动匹配深浅交互色。"
+    description: "Used when Custom is selected above. Locked while the companion plugin syncs Windows accent color."
+    description.zh: "上方选择「自定义颜色」时生效；开启配套插件「跟随系统主题色」时会被锁定。"
     type: variable-themed-color
     format: hex
     opacity: false
@@ -292,8 +292,11 @@ html {
   --fontFamilyWinSettings: "Segoe UI", "Microsoft YaHei UI", "Segoe UI Variable Text", sans-serif;
 
   --fluent2-layer-opacity: 0.78;
-  --fluent2-acrylic-blur: 16px;
+  --fluent2-acrylic-blur: 24px;
   --fluent2-editor-overlay-opacity: 60%;
+
+  /* Width/height of the concave fillet that merges the active tab into the content card */
+  --f2-tab-flare: 10px;
 }
 
 /* ==========================================================================
@@ -318,11 +321,19 @@ html {
   --f2-mica-alt-solid: #e8e8e8;
   --f2-acrylic-surface: rgba(252, 252, 252, 0.72);
   --f2-acrylic-surface-strong: rgba(255, 255, 255, 0.84);
+  /* Only used where the SVG Acrylic filter (native material mode) provides real blur:
+     the SVG filter supplies the Mica-matched frosted backdrop, and this subtle tint lifts the flyout */
+  --f2-acrylic-surface-filtered: rgba(255, 255, 255, 0.36);
+  --f2-acrylic-sheen-filtered: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.03) 100%);
   --f2-acrylic-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.06) 100%);
   --f2-acrylic-highlight: rgba(255, 255, 255, 0.58);
   --f2-acrylic-brightness: 1.04;
-  --f2-card-surface: rgba(255, 255, 255, 0.68);
-  --f2-card-surface-hover: rgba(255, 255, 255, 0.82);
+  /* WinUI 3 CardBackgroundFillColorDefault / Secondary:
+     light mode hover must get darker, dark mode hover gets lighter */
+  --f2-card-surface: rgba(255, 255, 255, 0.70);
+  --f2-card-surface-hover: rgba(246, 246, 246, 0.50);
+  --f2-danger-fill-hover: color-mix(in srgb, var(--f2-status-danger-fg) 88%, black);
+  --f2-danger-fill-pressed: color-mix(in srgb, var(--f2-status-danger-fg) 76%, black);
   --f2-mica-recessed-1: rgba(0, 0, 0, 0.032);
   --f2-mica-recessed-2: rgba(0, 0, 0, 0.048);
   --f2-control-fill: rgba(255, 255, 255, 0.70);
@@ -423,11 +434,15 @@ html {
   --f2-mica-alt-solid: #191919;
   --f2-acrylic-surface: rgba(44, 44, 44, 0.72);
   --f2-acrylic-surface-strong: rgba(40, 40, 40, 0.82);
+  --f2-acrylic-surface-filtered: rgba(44, 44, 44, 0.42);
+  --f2-acrylic-sheen-filtered: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.01) 100%);
   --f2-acrylic-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.01) 100%);
   --f2-acrylic-highlight: rgba(255, 255, 255, 0.09);
   --f2-acrylic-brightness: 1.08;
   --f2-card-surface: rgba(255, 255, 255, 0.0512);
   --f2-card-surface-hover: rgba(255, 255, 255, 0.0837);
+  --f2-danger-fill-hover: color-mix(in srgb, var(--f2-status-danger-fg) 88%, white);
+  --f2-danger-fill-pressed: color-mix(in srgb, var(--f2-status-danger-fg) 78%, white);
   --f2-mica-recessed-1: rgba(255, 255, 255, 0.045);
   --f2-mica-recessed-2: rgba(255, 255, 255, 0.068);
   --f2-control-fill: rgba(255, 255, 255, 0.0605);
@@ -832,21 +847,26 @@ body:not(.fluent2-use-obsidian-fonts) {
    5. WINDOWS 11 MATERIAL SYSTEM (Simulated Mica, Native Mica, Acrylic, Editor Mica)
    ========================================================================== */
 
-body.theme-light:is(.fluent2-material-simulated-mica, :not(.is-translucent):not(.fluent2-material-solid):not(.fluent2-material-native-mica):not(.fluent2-material-native-acrylic)) {
+/* Simulated Mica shell. When the Fluent 2 Windows Native plugin is active its material setting is
+   authoritative: the Style Settings material classes are ignored and only plugin state is used. */
+body.theme-light:is(.fluent2-material-simulated-mica, :not(.is-translucent):not(.fluent2-material-solid):not(.fluent2-material-native-mica):not(.fluent2-material-native-acrylic)):not(.fluent2-native-plugin-active),
+body.theme-light.fluent2-native-plugin-active:not(.is-translucent) {
   --f2-shell-gradient:
     radial-gradient(85% 75% at 10% 5%, color-mix(in srgb, var(--colorBrandBackground) 10%, transparent) 0%, transparent 65%),
     radial-gradient(75% 75% at 92% 95%, color-mix(in srgb, var(--colorBrandBackground) 7%, transparent) 0%, transparent 62%),
     linear-gradient(135deg, color-mix(in srgb, var(--colorBrandBackground) 3%, #f4f5f8) 0%, #f3f3f3 50%, color-mix(in srgb, var(--colorBrandBackground) 4%, #eef1f6) 100%);
 }
 
-body.theme-dark:is(.fluent2-material-simulated-mica, :not(.is-translucent):not(.fluent2-material-solid):not(.fluent2-material-native-mica):not(.fluent2-material-native-acrylic)) {
+body.theme-dark:is(.fluent2-material-simulated-mica, :not(.is-translucent):not(.fluent2-material-solid):not(.fluent2-material-native-mica):not(.fluent2-material-native-acrylic)):not(.fluent2-native-plugin-active),
+body.theme-dark.fluent2-native-plugin-active:not(.is-translucent) {
   --f2-shell-gradient:
     radial-gradient(85% 75% at 10% 5%, color-mix(in srgb, var(--colorBrandBackground) 16%, transparent) 0%, transparent 65%),
     radial-gradient(75% 75% at 92% 95%, color-mix(in srgb, var(--colorBrandBackground) 10%, transparent) 0%, transparent 62%),
     linear-gradient(135deg, #212227 0%, #202020 52%, #1b1d22 100%);
 }
 
-body:is(.fluent2-material-simulated-mica, :not(.is-translucent):not(.fluent2-material-solid):not(.fluent2-material-native-mica):not(.fluent2-material-native-acrylic)) {
+body:is(.fluent2-material-simulated-mica, :not(.is-translucent):not(.fluent2-material-solid):not(.fluent2-material-native-mica):not(.fluent2-material-native-acrylic)):not(.fluent2-native-plugin-active),
+body.fluent2-native-plugin-active:not(.is-translucent) {
   background: var(--f2-shell-gradient);
   --background-secondary: transparent;
   --background-secondary-alt: transparent;
@@ -857,12 +877,13 @@ body:is(.fluent2-material-simulated-mica, :not(.is-translucent):not(.fluent2-mat
   --tab-container-background: transparent;
 }
 
-body:not(.is-translucent):not(.fluent2-material-native-mica):not(.fluent2-material-native-acrylic) .titlebar {
+body:not(.is-translucent):not(.fluent2-material-native-mica):not(.fluent2-material-native-acrylic):not(.fluent2-native-plugin-active) .titlebar,
+body.fluent2-native-plugin-active:not(.is-translucent) .titlebar {
   background-color: var(--titlebar-background);
   color: var(--titlebar-text-color-focused);
 }
 
-body:is(.fluent2-material-simulated-mica, :not(.is-translucent):not(.fluent2-material-solid):not(.fluent2-material-native-mica):not(.fluent2-material-native-acrylic)) :is(
+body:is(.fluent2-material-simulated-mica, :not(.is-translucent):not(.fluent2-material-solid):not(.fluent2-material-native-mica):not(.fluent2-material-native-acrylic)):not(.fluent2-native-plugin-active) :is(
   .app-container,
   .horizontal-main-container,
   .workspace,
@@ -877,14 +898,14 @@ body:is(.fluent2-material-simulated-mica, :not(.is-translucent):not(.fluent2-mat
   .workspace-split.mod-right-split .workspace-leaf-content,
   .workspace-sidedock-vault-profile,
   .workspace-split.mod-root,
-  .workspace-split.mod-root .workspace-tabs,
-  .status-bar
+  .workspace-split.mod-root .workspace-tabs
 ) {
   background-color: transparent;
 }
 
 /* Native Windows 11 Mica / Mica Alt / Acrylic Shell */
-html body:is(.is-translucent:not(.fluent2-material-solid), .fluent2-material-native-mica, .fluent2-material-native-acrylic) {
+html body:is(.is-translucent:not(.fluent2-material-solid), .fluent2-material-native-mica, .fluent2-material-native-acrylic):not(.fluent2-native-plugin-active),
+html body.fluent2-native-plugin-active.is-translucent {
   background-color: transparent;
   --background-secondary: transparent;
   --background-secondary-alt: transparent;
@@ -895,11 +916,12 @@ html body:is(.is-translucent:not(.fluent2-material-solid), .fluent2-material-nat
   --tab-container-background: transparent;
 }
 
-html body:is(.is-translucent:not(.fluent2-material-solid), .fluent2-material-native-mica, .fluent2-material-native-acrylic):not(.is-popout-window) .titlebar {
+html body:is(.is-translucent:not(.fluent2-material-solid), .fluent2-material-native-mica, .fluent2-material-native-acrylic):not(.fluent2-native-plugin-active):not(.is-popout-window) .titlebar,
+html body.fluent2-native-plugin-active.is-translucent:not(.is-popout-window) .titlebar {
   background-color: transparent;
 }
 
-html body:is(.is-translucent:not(.fluent2-material-solid), .fluent2-material-native-mica, .fluent2-material-native-acrylic) :is(
+html body:is(.is-translucent:not(.fluent2-material-solid), .fluent2-material-native-mica, .fluent2-material-native-acrylic):not(.fluent2-native-plugin-active) :is(
   .app-container,
   .horizontal-main-container,
   .workspace,
@@ -914,8 +936,28 @@ html body:is(.is-translucent:not(.fluent2-material-solid), .fluent2-material-nat
   .workspace-split.mod-right-split .workspace-leaf-content,
   .workspace-sidedock-vault-profile,
   .workspace-split.mod-root,
-  .workspace-split.mod-root .workspace-tabs,
-  .status-bar
+  .workspace-split.mod-root .workspace-tabs
+) {
+  background-color: transparent;
+}
+
+/* Companion plugin owns the material: shell containers stay transparent in every plugin state */
+html body.fluent2-native-plugin-active :is(
+  .app-container,
+  .horizontal-main-container,
+  .workspace,
+  .workspace-ribbon,
+  .workspace-split.mod-left-split,
+  .workspace-split.mod-right-split,
+  .workspace-split.mod-left-split .workspace-tabs,
+  .workspace-split.mod-right-split .workspace-tabs,
+  .workspace-split.mod-left-split .workspace-leaf,
+  .workspace-split.mod-right-split .workspace-leaf,
+  .workspace-split.mod-left-split .workspace-leaf-content,
+  .workspace-split.mod-right-split .workspace-leaf-content,
+  .workspace-sidedock-vault-profile,
+  .workspace-split.mod-root,
+  .workspace-split.mod-root .workspace-tabs
 ) {
   background-color: transparent;
 }
@@ -983,12 +1025,25 @@ html body:is(.is-popout-window, .fluent2-popout-mica) .titlebar-button {
 }
 
 /* Default WinUI Layer Card over Native Mica (single-layer alpha, no double-stacking) */
-body:is(.is-translucent:not(.fluent2-material-solid), .fluent2-material-native-mica) {
+body:is(.is-translucent:not(.fluent2-material-solid), .fluent2-material-native-mica):not(.fluent2-native-plugin-active),
+body.fluent2-native-plugin-active:is(.fluent2-native-material-mica, .fluent2-native-material-tabbed) {
   --background-primary: rgba(var(--f2-layer-bg-rgb), var(--fluent2-layer-opacity));
   --tab-background-active: rgba(var(--f2-layer-bg-rgb), var(--fluent2-layer-opacity));
 }
 
-body:is(.is-translucent:not(.fluent2-material-solid), .fluent2-material-native-mica) .workspace-split.mod-root :is(
+body:is(.is-translucent:not(.fluent2-material-solid), .fluent2-material-native-mica):not(.fluent2-native-plugin-active) .workspace-split.mod-root :is(
+  .workspace-leaf,
+  .workspace-leaf-content,
+  .view-content,
+  .markdown-source-view,
+  .markdown-preview-view,
+  .cm-editor,
+  .cm-scroller
+) {
+  background-color: transparent;
+}
+
+body.fluent2-native-plugin-active:is(.fluent2-native-material-mica, .fluent2-native-material-tabbed) .workspace-split.mod-root :is(
   .workspace-leaf,
   .workspace-leaf-content,
   .view-content,
@@ -1001,18 +1056,23 @@ body:is(.is-translucent:not(.fluent2-material-solid), .fluent2-material-native-m
 }
 
 /* Native Acrylic Mode */
-body.fluent2-material-native-acrylic {
+body.fluent2-material-native-acrylic:not(.fluent2-native-plugin-active),
+body.fluent2-native-plugin-active.fluent2-native-material-acrylic {
   --background-primary: rgba(var(--f2-layer-bg-rgb), calc(var(--fluent2-layer-opacity) - 0.14));
   --tab-background-active: rgba(var(--f2-layer-bg-rgb), calc(var(--fluent2-layer-opacity) - 0.10));
 }
 
-body.fluent2-material-native-acrylic .workspace-split.mod-root .workspace-tab-container {
+/* Style Settings only: without the companion plugin there is no native Acrylic backdrop, so the
+   card is frosted with CSS blur. With the plugin the whole window is already Acrylic by DWM and
+   CSS backdrop-filter is unavailable on a translucent window, so no extra blur is applied. */
+body.fluent2-material-native-acrylic:not(.fluent2-native-plugin-active) .workspace-split.mod-root .workspace-tab-container {
   backdrop-filter: blur(var(--fluent2-acrylic-blur)) saturate(140%);
   -webkit-backdrop-filter: blur(var(--fluent2-acrylic-blur)) saturate(140%);
 }
 
 /* Note Editor Mica Backdrop + Adjustable Solid Tint Overlay (enabled by default) */
-html body:not(.fluent2-material-solid):is(.fluent2-editor-mica, :not(.css-settings-manager)) {
+html body:not(.fluent2-material-solid):is(.fluent2-editor-mica, :not(.css-settings-manager)):not(.fluent2-native-plugin-active),
+html body.fluent2-native-plugin-active:is(.fluent2-editor-mica, :not(.css-settings-manager)) {
   --f2-editor-mica-tint: color-mix(
     in srgb,
     var(--fluent2-editor-overlay-color) var(--fluent2-editor-overlay-opacity),
@@ -1022,11 +1082,25 @@ html body:not(.fluent2-material-solid):is(.fluent2-editor-mica, :not(.css-settin
   --tab-background-active: var(--f2-editor-mica-tint);
 }
 
-html body:not(.fluent2-material-solid):is(.fluent2-editor-mica, :not(.css-settings-manager)) .workspace-split.mod-root .workspace-tab-container {
+html body:not(.fluent2-material-solid):is(.fluent2-editor-mica, :not(.css-settings-manager)):not(.fluent2-native-plugin-active) .workspace-split.mod-root .workspace-tab-container,
+html body.fluent2-native-plugin-active:is(.fluent2-editor-mica, :not(.css-settings-manager)) .workspace-split.mod-root .workspace-tab-container {
   background-color: var(--f2-editor-mica-tint);
 }
 
-html body:not(.fluent2-material-solid):is(.fluent2-editor-mica, :not(.css-settings-manager)) .workspace-split.mod-root :is(
+html body:not(.fluent2-material-solid):is(.fluent2-editor-mica, :not(.css-settings-manager)):not(.fluent2-native-plugin-active) .workspace-split.mod-root :is(
+  .workspace-leaf,
+  .workspace-leaf-content,
+  .view-header,
+  .view-content,
+  .markdown-source-view,
+  .markdown-preview-view,
+  .cm-editor,
+  .cm-scroller
+) {
+  background-color: transparent;
+}
+
+html body.fluent2-native-plugin-active:is(.fluent2-editor-mica, :not(.css-settings-manager)) .workspace-split.mod-root :is(
   .workspace-leaf,
   .workspace-leaf-content,
   .view-header,
@@ -1189,8 +1263,22 @@ body .workspace-tab-header-container {
   overflow: visible;
 }
 
-body .workspace-split.mod-root .workspace-tabs.mod-top:not(.mod-top-left-space) .workspace-tab-header-container {
-  padding-left: 10px;
+/* The first tab must start exactly one flare width + one card corner radius away from the card's
+   left edge, otherwise the active tab's left concave fillet lands on the card's rounded top-left
+   corner and the two curves clash (visible notch at the left edge of the tab strip). */
+body:not(.fluent2-flat-workspace) .workspace-split.mod-root .workspace-tabs.mod-top:not(.mod-top-left-space) .workspace-tab-header-container {
+  padding-left: calc(var(--borderRadiusXLarge) + var(--f2-tab-flare));
+}
+
+body.fluent2-flat-workspace .workspace-split.mod-root .workspace-tabs.mod-top:not(.mod-top-left-space) .workspace-tab-header-container {
+  padding-left: var(--f2-tab-flare);
+}
+
+/* Safety net for the window-frame variant where Obsidian owns the tab strip's left inset:
+   square the card's top-left corner while the first tab is active so the fillet can never
+   land on a rounded corner. */
+body:not(.fluent2-flat-workspace) .workspace-split.mod-root .workspace-tabs.mod-top-left-space:has(.workspace-tab-header.is-active:first-child) .workspace-tab-container {
+  border-top-left-radius: 0;
 }
 
 body .workspace-split.mod-root .workspace-tabs.mod-top:not(.mod-top-right-space) .workspace-tab-header-container {
@@ -1230,9 +1318,9 @@ body .workspace .mod-root .workspace-tab-header {
 
 body .workspace .mod-root .workspace-tab-header:not(.is-active)::before,
 body .workspace .mod-root .workspace-tab-header:not(.is-active)::after {
-  display: none;
-  content: none;
-  box-shadow: none;
+  display: none !important;
+  content: none !important;
+  box-shadow: none !important;
 }
 
 /* Hide ONLY dividers touching the active tab or the left edge of the tab bar;
@@ -1276,9 +1364,9 @@ body .workspace .mod-root .workspace-tab-header-inner {
   gap: 6px;
   box-shadow: none;
   border: none;
+  outline: none;
   -webkit-app-region: no-drag;
-  transition: background-color var(--durationFaster) var(--curveEasyEase),
-    color var(--durationFaster) var(--curveEasyEase);
+  transition: color var(--durationFaster) var(--curveEasyEase);
 }
 
 body.is-maximized .workspace-split.mod-root {
@@ -1301,6 +1389,14 @@ body .workspace .mod-root .workspace-tab-header:not(.is-active):hover .workspace
   background-color: var(--colorSubtleBackgroundHover);
 }
 
+body .workspace .mod-root .workspace-tab-header:is(.is-active, .mod-active, :active, :focus, :focus-visible) {
+  background-color: transparent !important;
+  box-shadow: none !important;
+  border: none !important;
+  border-radius: 0 !important;
+  outline: none !important;
+}
+
 body .workspace .mod-root .workspace-tab-header.is-active {
   z-index: 2;
   overflow: visible;
@@ -1314,6 +1410,8 @@ body .workspace .mod-root .workspace-tab-header.is-active .workspace-tab-header-
   background-color: var(--tab-background-active);
   border-radius: var(--borderRadiusXLarge) var(--borderRadiusXLarge) 0 0;
   box-shadow: none;
+  outline: none;
+  transition: none;
 }
 
 body.is-maximized .workspace .mod-root .workspace-tab-header.is-active .workspace-tab-header-inner {
@@ -1323,7 +1421,8 @@ body.is-maximized .workspace .mod-root .workspace-tab-header.is-active .workspac
   padding: 0 8px 0 12px;
 }
 
-/* Microsoft Edge / Win11 inverted concave bottom fillets via true SVG quarter-circle masks (works with any Mica alpha) */
+/* Microsoft Edge / Win11 inverted concave bottom fillets via synchronous GPU radial-gradient masks
+   (zero async SVG decode flash on tab switch, works cleanly with any Mica alpha) */
 body .workspace .mod-root .workspace-tab-header.is-active::before,
 body .workspace .mod-root .workspace-tab-header.is-active::after {
   content: "" !important;
@@ -1331,8 +1430,8 @@ body .workspace .mod-root .workspace-tab-header.is-active::after {
   position: absolute !important;
   bottom: 0 !important;
   top: auto !important;
-  width: 10px !important;
-  height: 10px !important;
+  width: var(--f2-tab-flare) !important;
+  height: var(--f2-tab-flare) !important;
   border-radius: 0 !important;
   box-shadow: none !important;
   clip-path: none !important;
@@ -1348,17 +1447,17 @@ body .workspace .mod-root .workspace-tab-header.is-active::after {
 }
 
 body .workspace .mod-root .workspace-tab-header.is-active::before {
-  left: -10px !important;
+  left: calc(var(--f2-tab-flare) * -1) !important;
   right: auto !important;
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M10 0 L10 10 L0 10 A10 10 0 0 0 10 0 Z' fill='black'/%3E%3C/svg%3E") !important;
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M10 0 L10 10 L0 10 A10 10 0 0 0 10 0 Z' fill='black'/%3E%3C/svg%3E") !important;
+  -webkit-mask-image: radial-gradient(circle at 0 0, transparent calc(var(--f2-tab-flare) - 0.5px), #000 var(--f2-tab-flare)) !important;
+  mask-image: radial-gradient(circle at 0 0, transparent calc(var(--f2-tab-flare) - 0.5px), #000 var(--f2-tab-flare)) !important;
 }
 
 body .workspace .mod-root .workspace-tab-header.is-active::after {
-  right: -10px !important;
+  right: calc(var(--f2-tab-flare) * -1) !important;
   left: auto !important;
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M0 0 L0 10 L10 10 A10 10 0 0 1 0 0 Z' fill='black'/%3E%3C/svg%3E") !important;
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M0 0 L0 10 L10 10 A10 10 0 0 1 0 0 Z' fill='black'/%3E%3C/svg%3E") !important;
+  -webkit-mask-image: radial-gradient(circle at 100% 0, transparent calc(var(--f2-tab-flare) - 0.5px), #000 var(--f2-tab-flare)) !important;
+  mask-image: radial-gradient(circle at 100% 0, transparent calc(var(--f2-tab-flare) - 0.5px), #000 var(--f2-tab-flare)) !important;
 }
 
 :is(.mod-left-split, .mod-right-split) .workspace-tab-header {
@@ -1564,6 +1663,12 @@ body button.mod-cta:active {
   background-color: var(--colorBrandBackgroundPressed);
 }
 
+body button.mod-cta:focus,
+body button.mod-cta:focus-visible {
+  outline: none !important;
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.22) !important;
+}
+
 body button.mod-warning {
   border-radius: var(--borderRadiusMedium);
   font-weight: 500;
@@ -1576,7 +1681,30 @@ body button.mod-warning {
 }
 
 body button.mod-warning:hover {
-  filter: brightness(1.08);
+  background-color: var(--f2-danger-fill-hover);
+}
+
+body button.mod-warning:active {
+  background-color: var(--f2-danger-fill-pressed);
+}
+
+body button.mod-warning:focus,
+body button.mod-warning:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* Preserve Obsidian's loading-button behavior: hide button label while circular spinner is shown */
+html body button:is(.mod-loading, .is-loading) {
+  color: transparent !important;
+}
+
+html body button:is(.mod-cta, .mod-warning):is(.mod-loading, .is-loading) svg {
+  color: var(--colorNeutralForegroundOnBrand);
+}
+
+html body button:not(.mod-cta):not(.mod-warning):is(.mod-loading, .is-loading) svg {
+  color: var(--colorNeutralForeground1);
 }
 
 .clickable-icon {
@@ -1655,9 +1783,10 @@ select.dropdown {
   border: 1px solid var(--f2-stroke-control-default);
   border-radius: var(--borderRadiusMedium);
   min-height: 32px;
+  min-width: 72px;
   max-width: min(260px, 46vw);
   text-overflow: ellipsis;
-  padding: 4px 28px 4px 10px;
+  padding: 4px 24px 4px 10px;
   transition: background-color var(--durationFaster) var(--curveEasyEase),
     border-color var(--durationFaster) var(--curveEasyEase);
 }
@@ -1834,7 +1963,7 @@ input[type="range"]::-webkit-slider-thumb:active {
   transform: scale(0.98);
 }
 
-:where(:focus-visible:not([contenteditable="true"]):not(.inline-title):not(input):not(textarea)) {
+:where(:focus-visible:not([contenteditable="true"]):not(.inline-title):not(input):not(textarea):not(.workspace-tab-header):not(.workspace-tab-header-inner):not(.workspace-leaf):not(.workspace-leaf-content):not(.view-content):not(.markdown-preview-view):not(.markdown-source-view):not(.cm-scroller)) {
   outline: 2px solid var(--colorCompoundBrandStroke);
   outline-offset: 2px;
 }
@@ -1893,14 +2022,66 @@ html body .menu .menu-scroll {
   background: transparent !important;
 }
 
+/* Real Acrylic while a native window material is active.
+   Chromium cannot render backdrop-filter: blur() when the window root is transparent (Electron
+   setBackgroundMaterial), but a backdrop-filter url() reference to an SVG filter keeps working.
+   The Fluent 2 Windows Native plugin injects #f2-acrylic-blur into the document and marks it with
+   body.fluent2-acrylic-filter, so menus and flyouts get genuine frosted Acrylic over Mica/Acrylic. */
+html body.fluent2-native-plugin-active.fluent2-acrylic-filter :is(
+  .menu,
+  .suggestion-container,
+  .popover.hover-popover,
+  .status-bar,
+  .notice,
+  .canvas-controls .canvas-control-group,
+  .canvas-card-menu,
+  .graph-controls
+) {
+  background-color: var(--f2-acrylic-surface-filtered) !important;
+  background-image: var(--f2-acrylic-sheen-filtered);
+  backdrop-filter: url(#f2-acrylic-blur) !important;
+  -webkit-backdrop-filter: url(#f2-acrylic-blur) !important;
+}
+
+/* Full-viewport progress overlay (e.g. Export to PDF / vault indexing).
+   In Obsidian, `.progress-bar` is only the centered horizontal bar strip while its direct parent
+   under `body` (e.g. `.progress-bar-container` / `.modal-container`) is the full-screen veil. */
+html body > :not(.app-container):has(> .progress-bar) {
+  background-color: var(--f2-acrylic-surface) !important;
+  background-image: var(--f2-acrylic-sheen);
+  backdrop-filter: blur(var(--fluent2-acrylic-blur, 24px)) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(var(--fluent2-acrylic-blur, 24px)) saturate(150%) !important;
+  contain: none !important;
+  will-change: backdrop-filter;
+  transform: translateZ(0);
+}
+
+html body.fluent2-native-plugin-active.fluent2-acrylic-filter > :not(.app-container):has(> .progress-bar) {
+  background-color: var(--f2-acrylic-surface-filtered) !important;
+  background-image: var(--f2-acrylic-sheen-filtered);
+  backdrop-filter: url(#f2-acrylic-blur-fullscreen) !important;
+  -webkit-backdrop-filter: url(#f2-acrylic-blur-fullscreen) !important;
+}
+
+html body > :not(.app-container):has(> .progress-bar) > :is(.progress-bar, .modal-bg) {
+  background: transparent !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
 /* Native Mica fallback: Electron's setBackgroundMaterial disables CSS backdrop-filter,
-   so use near-opaque acrylic (like Windows when transparency is unavailable) to keep flyouts readable */
-body.theme-light:is(.is-translucent:not(.fluent2-material-solid), .fluent2-material-native-mica, .fluent2-material-native-acrylic) {
+   so use near-opaque acrylic (like Windows when transparency is unavailable) to keep flyouts readable.
+   Surfaces that use the SVG Acrylic filter (body.fluent2-acrylic-filter) read
+   --f2-acrylic-surface-filtered instead and keep a translucent tint. */
+body.theme-light:is(.is-translucent:not(.fluent2-material-solid), .fluent2-material-native-mica, .fluent2-material-native-acrylic):not(.fluent2-native-plugin-active),
+body.theme-light.fluent2-native-plugin-active.is-translucent {
   --f2-acrylic-surface: rgba(249, 249, 249, 0.96);
   --f2-acrylic-surface-strong: rgba(252, 252, 252, 0.97);
 }
 
-body.theme-dark:is(.is-translucent:not(.fluent2-material-solid), .fluent2-material-native-mica, .fluent2-material-native-acrylic) {
+body.theme-dark:is(.is-translucent:not(.fluent2-material-solid), .fluent2-material-native-mica, .fluent2-material-native-acrylic):not(.fluent2-native-plugin-active),
+body.theme-dark.fluent2-native-plugin-active.is-translucent {
   --f2-acrylic-surface: rgba(44, 44, 44, 0.96);
   --f2-acrylic-surface-strong: rgba(40, 40, 40, 0.97);
 }
@@ -2303,6 +2484,9 @@ body .prompt input.prompt-input:focus {
   background-color: var(--f2-acrylic-surface-strong);
   backdrop-filter: blur(20px) saturate(140%);
   -webkit-backdrop-filter: blur(20px) saturate(140%);
+  contain: none !important;
+  will-change: backdrop-filter;
+  transform: translateZ(0);
   color: var(--colorNeutralForeground1);
   border: 1px solid var(--f2-stroke-surface-flyout);
   border-left: 3px solid var(--colorBrandStroke1);
@@ -2646,6 +2830,9 @@ body.fluent2-image-caption-editing .markdown-source-view.is-live-preview .image-
   background-color: var(--f2-acrylic-surface);
   backdrop-filter: blur(20px) saturate(140%);
   -webkit-backdrop-filter: blur(20px) saturate(140%);
+  contain: none !important;
+  will-change: backdrop-filter;
+  transform: translateZ(0);
   border: 1px solid var(--f2-stroke-surface-flyout);
   border-radius: var(--borderRadiusXLarge);
   box-shadow: var(--shadow16);
@@ -2653,11 +2840,15 @@ body.fluent2-image-caption-editing .markdown-source-view.is-live-preview .image-
 
 .status-bar {
   background-color: var(--f2-acrylic-surface);
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  background-image: var(--f2-acrylic-sheen);
+  backdrop-filter: blur(var(--fluent2-acrylic-blur, 24px)) saturate(160%);
+  -webkit-backdrop-filter: blur(var(--fluent2-acrylic-blur, 24px)) saturate(160%);
+  contain: none !important;
+  will-change: backdrop-filter;
+  transform: translateZ(0);
   border: 1px solid var(--f2-stroke-surface-flyout);
   border-radius: var(--borderRadiusXLarge);
-  box-shadow: var(--shadow4);
+  box-shadow: var(--shadow4), inset 0 1px 0 var(--f2-acrylic-highlight);
   margin: 0 10px 10px 0;
   padding: 3px 10px;
   gap: 6px;
@@ -2749,4 +2940,49 @@ body.fluent2-image-caption-editing .markdown-source-view.is-live-preview .image-
     --durationNormal: 0.01ms;
     --durationSlow: 0.01ms;
   }
+}
+
+/* ==========================================================================
+   14. STYLE SETTINGS × COMPANION PLUGIN INTEGRATION
+   ========================================================================== */
+
+/* While Fluent 2 Windows Native is enabled it owns the window material, so the Style Settings
+   "Window Material" control is locked. When the plugin's "Follow System Accent Color" is active
+   (body.fluent2-win-accent-synced), the Style Settings "Accent Color" controls are also locked. */
+body.fluent2-native-plugin-active .setting-item[data-id="fluent2-material-mode"],
+body.fluent2-win-accent-synced :is(
+  .setting-item[data-id="fluent2-accent-source"],
+  .setting-item[data-id="fluent2-custom-accent"]
+) {
+  pointer-events: none;
+}
+
+body.fluent2-native-plugin-active .setting-item[data-id="fluent2-material-mode"] :is(.setting-item-name, .setting-item-description),
+body.fluent2-win-accent-synced :is(
+  .setting-item[data-id="fluent2-accent-source"],
+  .setting-item[data-id="fluent2-custom-accent"]
+) :is(.setting-item-name, .setting-item-description) {
+  color: var(--colorNeutralForegroundDisabled);
+}
+
+body.fluent2-native-plugin-active .setting-item[data-id="fluent2-material-mode"] select.dropdown,
+body.fluent2-win-accent-synced .setting-item[data-id="fluent2-accent-source"] select.dropdown {
+  background-color: var(--f2-control-fill-pressed);
+  border-color: var(--colorNeutralStrokeSubtle);
+  color: var(--colorNeutralForegroundDisabled);
+  cursor: not-allowed;
+}
+
+body.fluent2-win-accent-synced .setting-item[data-id="fluent2-custom-accent"] :is(.themed-color-wrapper, .pcr-button, .pickr-reset) {
+  opacity: 0.45;
+  filter: grayscale(0.4);
+  cursor: not-allowed;
+}
+
+body.fluent2-native-plugin-active .setting-item[data-id="fluent2-material-mode"] .f2-plugin-lock-note,
+body.fluent2-win-accent-synced :is(
+  .setting-item[data-id="fluent2-accent-source"],
+  .setting-item[data-id="fluent2-custom-accent"]
+) .f2-plugin-lock-note {
+  color: var(--colorBrandForeground1);
 }

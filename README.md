@@ -71,7 +71,8 @@
 
 ### 已知问题
 
-- **开启原生 Mica 材质后右键菜单无法呈现亚克力毛玻璃模糊**：由于 Electron / Chromium 的底层合成限制，当窗口启用 Windows 11 原生 `setBackgroundMaterial`（Mica / Mica Alt / Acrylic）时，页面内的 CSS `backdrop-filter` 高斯模糊会整体失效。为保证文字清晰可读，主题在检测到原生云母开启时，会自动将右键菜单、命令面板、悬浮预览与弹窗切换为接近不透明的亚克力回退底色（与 Windows 关闭透明效果时的系统表现一致）；关闭原生云母（使用拟真云母或纯色模式）时，右键菜单与浮层仍正常显示高斯模糊效果。
+- **原生材质下的亚克力模糊**：Electron / Chromium 在窗口启用 Windows 11 原生 `setBackgroundMaterial`（Mica / Mica Alt / Acrylic）后，页面内的 CSS `backdrop-filter: blur()` 高斯模糊会失效（Chromium 合成层限制）。为此主题在检测到配套插件时，让右键菜单、悬浮浮层与右下角状态栏改用 `backdrop-filter: url(#f2-acrylic-blur)` 引用插件注入的 SVG 亚克力滤镜（自动同步明暗与系统主题色云母底色），从而在原生云母 / 亚克力窗口上依然呈现细腻真实的毛玻璃；命令面板、弹窗等大面积表面仍使用接近不透明的亚克力回退底色以保证文字清晰可读。关闭原生材质（拟真云母或纯色模式）时，所有浮层照常使用 CSS 高斯模糊。
+- **启用配套插件后 Style Settings 的「窗口材质模式」与「主题强调色」会被锁定**：窗口材质统一由插件设置接管；当插件开启「跟随系统主题色」时，主题内的「强调色来源」与「自定义强调色」也会一并锁定（选项置灰并提示由插件控制），关闭插件的「跟随系统主题色」后会自动解锁。
 
 ---
 
@@ -121,7 +122,8 @@ Mica backdrops and accent ramps adapt dynamically to your Windows 11 desktop wal
 
 ### Known Issues
 
-- **Context menus cannot render frosted Acrylic blur while native Mica is enabled**: Due to an Electron / Chromium compositing limitation, enabling native Windows 11 `setBackgroundMaterial` (Mica / Mica Alt / Acrylic) disables CSS `backdrop-filter` blur across the window. To keep menus and flyouts legible, Fluent 2 automatically switches context menus, the Command Palette, popovers, and dialogs to a near-opaque acrylic fallback whenever native Mica is active (matching Windows behavior when transparency effects are unavailable). When native Mica is off (Simulated Mica or Solid mode), standard CSS Gaussian blur works normally.
+- **Acrylic blur under native materials**: Once native Windows 11 `setBackgroundMaterial` (Mica / Mica Alt / Acrylic) is active, Chromium can no longer render CSS `backdrop-filter: blur()` inside the page. Fluent 2 therefore switches context menus, flyouts, and the status bar to `backdrop-filter: url(#f2-acrylic-blur)`, an SVG Acrylic filter injected by the companion plugin (automatically tinted to match Light/Dark Mica), so smooth frosted Acrylic keeps working on top of native Mica / Acrylic. Large surfaces such as the Command Palette and dialogs still use a near-opaque acrylic fallback to stay legible. With native materials off (Simulated Mica or Solid), every flyout uses standard CSS Gaussian blur.
+- **Style Settings "Window Material" and "Accent Color" controls are locked while owned by the companion plugin**: window material is managed by the plugin whenever it is enabled, and the accent controls ("Accent Source" and "Custom Accent Color") are locked while the plugin's "Follow System Accent Color" option is turned on (automatically unlocking if you disable it).
 
 ### References & License
 

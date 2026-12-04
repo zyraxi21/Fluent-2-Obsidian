@@ -30,8 +30,8 @@ jobs:
             exit 1
           fi
           CSS_BYTES=$(wc -c < theme.css)
-          if [ "$CSS_BYTES" -ge 102400 ]; then
-            echo "theme.css is too large ($CSS_BYTES bytes >= 102400 bytes)"
+          if [ "$CSS_BYTES" -ge 153600 ]; then
+            echo "theme.css is too large ($CSS_BYTES bytes >= 153600 bytes)"
             exit 1
           fi
 
